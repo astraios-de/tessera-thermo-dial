@@ -1,8 +1,9 @@
 # Changelog
 
 ## 0.4.1
-- The 1x1 tile now shows the temperature now ("Now 19.8°") and the state's icon under the target; the name gives way
-  to it there, where the room is short.
+- The 1x1 tile now shows the temperature now ("Now 19.8°") under the target as well, with the room's name kept above
+  them; the state's icon shows there where the room allows, and on a very short cell the number uses the smaller
+  headline font so the name, the target and "Now" all fit.
 - Heating is drawn in Home Assistant's deep orange instead of the pale amber, so the number and "Now" can be read on
   the white card in the light look.
 

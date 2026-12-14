@@ -120,8 +120,10 @@ class DialTile : public tessera::Tile {
     const int key_h = ui::mm(9), gap = ui::px(4);
     layout_ = layout(w_, h_, c.columns, c.rows, key_h, ui::mm(3) + ui::px(6), true, false);
     columns_ = c.columns;
-    const int body_h = ui::line_height(Font::BODY), value_h = ui::line_height(Font::VALUE);
-    const int info_h = std::max(body_h, ui::line_height(Font::ICON_SMALL));
+    const int body_h = ui::line_height(Font::BODY);
+    int value_h = ui::line_height(Font::VALUE);
+    const int icon_h = ui::line_height(Font::ICON_SMALL);
+    const int icon_info_h = std::max(body_h, icon_h);
     // Wide and one cell high: - and + at the sides, the number and what is under it between them.
     side_ = side_layout(w_, h_, c.columns, c.rows, ui::mm(12), ui::mm(14), gap);
     if (side_.on) {
@@ -137,34 +139,79 @@ class DialTile : public tessera::Tile {
     // The number (and under it the temperature now and the state) stands in the middle of what the name and the keys
     // leave free; the keys are at the bottom, under the words (at the sides when the tile is one cell high).
     // At the sides the name stays only if it fits above the number and what is under it.
-    const bool name_fits = !side_.on || h_ >= body_h + value_h + 2 * gap + info_h;
-    // On the smallest tile, one cell square, the name gives way to the temperature now: no name, more room for what
-    // is under the number.
+    const bool name_fits = !side_.on || h_ >= body_h + value_h + 2 * gap + icon_info_h;
+    // On the smallest tile (one cell square) the name stays too: the number and the temperature now are packed
+    // tighter under it there (the gap down to none, the state's icon left out when its taller line is in the way)
+    // and, when even that is too short for all three, the number takes the smaller headline font. The name gives way
+    // only if the number and "Now ..." cannot fit below it at all.
     const bool compact = columns_ == 1 && c.rows == 1;
-    const int top = name_fits && !compact ? body_h : 0, bottom = layout_.keys ? layout_.keys_y : h_;
+    const int top = name_fits ? body_h : 0, bottom = layout_.keys ? layout_.keys_y : h_;
+    const int above = bottom - top;
+    info_h_ = icon_info_h;
+    show_glyph_ = false;
+    show_info_ = false;
+    bool show_name = name_fits;
+    if (compact) {
+      // The one-cell tile: the name, the number and the temperature now first; the state's icon when the room allows.
+      if (above >= value_h + icon_info_h + gap) {
+        show_glyph_ = true;
+        show_info_ = true;
+      } else if (above >= value_h + body_h) {
+        info_h_ = body_h;
+        show_info_ = true;
+      } else if (body_h + value_h + body_h > h_) {
+        const int headline_h = ui::line_height(Font::HEADLINE);
+        if (body_h + headline_h + body_h <= h_ && headline_h < value_h) {
+          value_face_ = Font::HEADLINE;
+          value_h = headline_h;
+          info_h_ = body_h;
+          show_info_ = true;
+        }
+      }
+      if (!show_info_) {
+        if (bottom >= value_h + body_h) {
+          show_name = false;
+          info_h_ = body_h;
+          show_info_ = true;
+        } else if (bottom >= value_h + icon_info_h) {
+          show_name = false;
+          info_h_ = icon_info_h;
+          show_glyph_ = true;
+          show_info_ = true;
+        } else if (bottom >= value_h) {
+          show_name = false;
+        }
+      }
+    } else if (above >= value_h + icon_info_h + gap) {
+      // Not the one-cell tile: the usual gap between the number and what is under it, the state's icon with the
+      // words; the name stays whenever it fits above them.
+      show_glyph_ = true;
+      show_info_ = true;
+    }
+    const int start = show_name ? top : 0;
     region_x_ = side_.on ? side_.mid_x : 0;
     region_w_ = side_.on ? side_.mid_w : w_;
-    // On the one-cell tile the number is packed against the temperature now, and the pair centred: the room is short.
-    const int stack_gap = compact ? std::min(gap, std::max(0, (bottom - top - value_h - info_h) / 2)) : gap;
-    show_info_ = bottom - top >= value_h + stack_gap + info_h;
-    const int block = value_h + (show_info_ ? stack_gap + info_h : 0);
-    const int y0 = top + std::max(0, (bottom - top - block) / 2);
+    // On a compact tile the gap between the number and the temperature now shrinks to the room there is (down to
+    // none); the block is centred in what the name and the keys leave.
+    const int room = bottom - start;
+    const int stack_gap = compact ? std::max(0, std::min(gap, room - value_h - (show_info_ ? info_h_ : 0))) : gap;
+    const int block = value_h + (show_info_ ? stack_gap + info_h_ : 0);
+    const int y0 = start + std::max(0, (room - block) / 2);
     info_y_ = y0 + value_h + stack_gap;
-    info_h_ = info_h;
 
     name_ = ui::label(c.parent, Font::BODY, theme::MUTED);
     ui::set_text(name_, c.name);
     lv_obj_set_width(name_, region_w_);
     lv_obj_set_pos(name_, region_x_, 0);
     if (side_.on) lv_obj_set_style_text_align(name_, LV_TEXT_ALIGN_CENTER, 0);
-    if (!name_fits || compact) lv_obj_add_flag(name_, LV_OBJ_FLAG_HIDDEN);
-    center_ = ui::label(c.parent, Font::VALUE, theme::INK);
+    if (!show_name) lv_obj_add_flag(name_, LV_OBJ_FLAG_HIDDEN);
+    center_ = ui::label(c.parent, value_face_, theme::INK);
     lv_obj_set_width(center_, region_w_);
     lv_obj_set_style_text_align(center_, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_pos(center_, region_x_, y0);
     if (show_info_) {
       now_ = ui::label(c.parent, Font::BODY, theme::MUTED);
-      glyph_ = ui::label(c.parent, Font::ICON_SMALL, theme::INK);
+      if (show_glyph_) glyph_ = ui::label(c.parent, Font::ICON_SMALL, theme::INK);
     }
     if (keys_on_) make_keys(c);
     attached_ = plugin_->attach(this);
@@ -276,18 +323,23 @@ class DialTile : public tessera::Tile {
     const uint32_t code = offline ? 0 : glyph_code(glyph_of(reading_.mood));
     const std::string icon = code ? ui::icon(code) : "";
     ui::set_text(now_, now);
-    ui::set_text(glyph_, icon);
     const Mood mood = offline ? Mood::UNAVAILABLE : reading_.mood;
     apply_mood(now_, mood, theme::MUTED);
-    apply_mood(glyph_, mood, theme::INK);
     const int nw = now.empty() ? 0 : ui::text_width(now, Font::BODY);
-    const int iw = icon.empty() ? 0 : ui::text_width(icon, Font::ICON_SMALL);
-    const int gap = nw && iw ? ui::px(8) : 0;
-    const int x = region_x_ + std::max(0, (region_w_ - (nw + gap + iw)) / 2);
+    int iw = 0, icon_gap = 0;
+    if (glyph_) {
+      ui::set_text(glyph_, icon);
+      apply_mood(glyph_, mood, theme::INK);
+      iw = icon.empty() ? 0 : ui::text_width(icon, Font::ICON_SMALL);
+      icon_gap = nw && iw ? ui::px(8) : 0;
+    }
+    const int x = region_x_ + std::max(0, (region_w_ - (nw + icon_gap + iw)) / 2);
     lv_obj_set_width(now_, std::max(1, nw + ui::px(2)));
     lv_obj_set_pos(now_, x, info_y_ + (info_h_ - ui::line_height(Font::BODY)) / 2);
-    lv_obj_set_width(glyph_, std::max(1, iw));
-    lv_obj_set_pos(glyph_, x + nw + gap, info_y_ + (info_h_ - ui::line_height(Font::ICON_SMALL)) / 2);
+    if (glyph_) {
+      lv_obj_set_width(glyph_, std::max(1, iw));
+      lv_obj_set_pos(glyph_, x + nw + icon_gap, info_y_ + (info_h_ - ui::line_height(Font::ICON_SMALL)) / 2);
+    }
   }
 
   void change_mode() {
@@ -347,7 +399,8 @@ class DialTile : public tessera::Tile {
   int w_ = 0, h_ = 0, tile_ = -1, key_w_ = 0, key_h_ = 0, key_y_ = 0;
   int region_x_ = 0, region_w_ = 0, info_y_ = 0, info_h_ = 0;
   int columns_ = 1;
-  bool show_info_ = false, keys_on_ = false;
+  Font value_face_ = Font::VALUE;
+  bool show_info_ = false, show_glyph_ = false, keys_on_ = false;
   int key_x_[3]{};
   Layout layout_;
   SideLayout side_;

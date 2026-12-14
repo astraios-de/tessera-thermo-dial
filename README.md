@@ -16,7 +16,7 @@ a card with a dial you drag, like Home Assistant's thermostat card.
 
 - The tile: the name, the target as a number in the middle, and the keys - , mode and + below. The mode key shows only
   when the entity offers two modes or more. Under the target, where there is room, the temperature now ("Now 19.8°")
-  and the state's icon; on the smallest tile (1x1) the name gives way to them.
+  and the state's icon; on the smallest tile (1x1) the name stays above them and the temperature now is shown too.
 - A tap on the tile, anywhere but a key, opens the card: the dial with the target large in the middle, "Now 19.8°"
   and what the thermostat is doing under it. The ring is orange while heating, blue while cooling and grey when idle or
   off.
