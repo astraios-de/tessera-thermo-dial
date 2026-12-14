@@ -12,7 +12,7 @@
 #include <ctime>
 #include <string>
 
-namespace esphome::thermo_dial {
+namespace esphome::thermo_dial_test {
 
 constexpr int NO_TEMP = INT16_MIN;
 constexpr double WINDOW_S = 24 * 3600;
@@ -175,4 +175,4 @@ inline Axis axis_of(const Samples &s) {
   return a;
 }
 
-}  // namespace esphome::thermo_dial
+}  // namespace esphome::thermo_dial_test

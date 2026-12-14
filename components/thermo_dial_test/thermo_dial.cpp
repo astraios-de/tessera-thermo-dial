@@ -11,9 +11,9 @@
 #include <string>
 #include <vector>
 
-namespace esphome::thermo_dial {
+namespace esphome::thermo_dial_test {
 
-static const char *const TAG = "thermo_dial";
+static const char *const TAG = "thermo_dial_test";
 using tessera::Font;
 namespace ui = tessera::ui;
 
@@ -727,4 +727,4 @@ void ThermoDial::detach(DialTile *tile) {
     if (slot == tile) slot = nullptr;
 }
 
-}  // namespace esphome::thermo_dial
+}  // namespace esphome::thermo_dial_test

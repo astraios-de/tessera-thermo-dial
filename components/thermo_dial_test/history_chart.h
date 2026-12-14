@@ -11,7 +11,7 @@
 #include <cstdio>
 #include <string>
 
-namespace esphome::thermo_dial {
+namespace esphome::thermo_dial_test {
 
 class HistoryChart {
  public:
@@ -402,4 +402,4 @@ class HistoryChart {
   tessera::List<lv_point_precise_t> set_points_, now_points_;
 };
 
-}  // namespace esphome::thermo_dial
+}  // namespace esphome::thermo_dial_test

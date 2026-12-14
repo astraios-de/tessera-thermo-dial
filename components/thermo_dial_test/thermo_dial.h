@@ -2,7 +2,7 @@
 #include "esphome/core/component.h"
 #include "esphome/components/smart_display/plugin_api.h"
 
-namespace esphome::thermo_dial {
+namespace esphome::thermo_dial_test {
 
 class DialTile;
 class DialCard;
@@ -37,4 +37,4 @@ class ThermoDial : public Component, public tessera::Plugin {
   Heating heating_[MAX_TILES]{};
 };
 
-}  // namespace esphome::thermo_dial
+}  // namespace esphome::thermo_dial_test

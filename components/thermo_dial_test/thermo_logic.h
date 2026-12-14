@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace esphome::thermo_dial {
+namespace esphome::thermo_dial_test {
 
 // Decimi di grado: l'arco lavora su interi e HA parla in gradi con un decimale.
 struct Range {
@@ -139,4 +139,4 @@ inline SideLayout side_layout(int w, int h, int columns, int rows, int key_w, in
 // Il tempo passato dal momento `since`, anche a cavallo del giro dei millisecondi.
 inline bool expired(uint32_t now, uint32_t since, uint32_t limit) { return (uint32_t)(now - since) >= limit; }
 
-}  // namespace esphome::thermo_dial
+}  // namespace esphome::thermo_dial_test

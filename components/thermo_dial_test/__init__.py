@@ -8,8 +8,8 @@ from esphome.const import CONF_ID
 # The core component every Tessera screen has; the plugin API lives in it.
 DEPENDENCIES = ["smart_display"]
 
-thermo_dial_ns = cg.esphome_ns.namespace("thermo_dial")
-ThermoDial = thermo_dial_ns.class_("ThermoDial", cg.Component)
+thermo_dial_test_ns = cg.esphome_ns.namespace("thermo_dial_test")
+ThermoDial = thermo_dial_test_ns.class_("ThermoDial", cg.Component)
 
 CONFIG_SCHEMA = cv.Schema({cv.GenerateID(): cv.declare_id(ThermoDial)}).extend(cv.COMPONENT_SCHEMA)
 

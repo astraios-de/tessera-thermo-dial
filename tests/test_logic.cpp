@@ -1,10 +1,10 @@
-#include "../components/thermo_dial/thermo_logic.h"
-#include "../components/thermo_dial/history_logic.h"
+#include "../components/thermo_dial_test/thermo_logic.h"
+#include "../components/thermo_dial_test/history_logic.h"
 #include <vector>
 #include <cassert>
 #include <cstdio>
 
-using namespace esphome::thermo_dial;
+using namespace esphome::thermo_dial_test;
 
 // Finto Home Assistant: le righe del termostato, la risposta tagliata come fa l'app (stessa lunghezza per tutte le liste).
 struct Row { double t; bool attrs; };
