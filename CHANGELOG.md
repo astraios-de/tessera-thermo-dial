@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.1
+- The 1x1 tile now shows the temperature now ("Now 19.8°") and the state's icon under the target; the name gives way
+  to it there, where the room is short.
+- Heating is drawn in Home Assistant's deep orange instead of the pale amber, so the number and "Now" can be read on
+  the white card in the light look.
+
 ## 0.4.0
 - The card has a chart key, a small line chart in the top right corner. It shows the last 24 hours: the temperature
   and the target as stepped lines, and the hours the heating was on as a shaded band. Back returns to the dial.

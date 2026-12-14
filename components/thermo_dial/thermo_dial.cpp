@@ -88,6 +88,16 @@ static tessera::Tone mood_tone(Mood mood) {
   }
 }
 
+// Heating: Home Assistant's deep orange, the colour the screen gives heat and a temperature (theme::ha::DEEP_ORANGE),
+// on its way to the glass by theme::foreground. The tone BUSY (amber) is too pale on the white card to read (1.6 to
+// 1); this reads in light (2.8 to 1) and dark (6.3 to 1).
+static lv_color_t heating_color() { return theme::rgb(theme::foreground(theme::ha::DEEP_ORANGE)); }
+static void apply_mood(lv_obj_t *label, Mood mood, theme::Role normal) {
+  if (mood != Mood::HEATING) return ui::set_tone(label, mood_tone(mood), normal);
+  // Decided here, not through ui::set_tone: the tone BUSY would take the other, paler amber.
+  theme::put(label, LV_STYLE_TEXT_COLOR, heating_color(), 0);
+}
+
 static char decimal_of(const tessera::Plugin *plugin) {
   const char *separator = plugin->text("decimal");
   return *separator ? *separator : '.';
@@ -128,13 +138,18 @@ class DialTile : public tessera::Tile {
     // leave free; the keys are at the bottom, under the words (at the sides when the tile is one cell high).
     // At the sides the name stays only if it fits above the number and what is under it.
     const bool name_fits = !side_.on || h_ >= body_h + value_h + 2 * gap + info_h;
-    const int top = name_fits ? body_h : 0, bottom = layout_.keys ? layout_.keys_y : h_;
+    // On the smallest tile, one cell square, the name gives way to the temperature now: no name, more room for what
+    // is under the number.
+    const bool compact = columns_ == 1 && c.rows == 1;
+    const int top = name_fits && !compact ? body_h : 0, bottom = layout_.keys ? layout_.keys_y : h_;
     region_x_ = side_.on ? side_.mid_x : 0;
     region_w_ = side_.on ? side_.mid_w : w_;
-    show_info_ = bottom - top >= value_h + gap + info_h;
-    const int block = value_h + (show_info_ ? gap + info_h : 0);
+    // On the one-cell tile the number is packed against the temperature now, and the pair centred: the room is short.
+    const int stack_gap = compact ? std::min(gap, std::max(0, (bottom - top - value_h - info_h) / 2)) : gap;
+    show_info_ = bottom - top >= value_h + stack_gap + info_h;
+    const int block = value_h + (show_info_ ? stack_gap + info_h : 0);
     const int y0 = top + std::max(0, (bottom - top - block) / 2);
-    info_y_ = y0 + value_h + gap;
+    info_y_ = y0 + value_h + stack_gap;
     info_h_ = info_h;
 
     name_ = ui::label(c.parent, Font::BODY, theme::MUTED);
@@ -142,7 +157,7 @@ class DialTile : public tessera::Tile {
     lv_obj_set_width(name_, region_w_);
     lv_obj_set_pos(name_, region_x_, 0);
     if (side_.on) lv_obj_set_style_text_align(name_, LV_TEXT_ALIGN_CENTER, 0);
-    if (!name_fits) lv_obj_add_flag(name_, LV_OBJ_FLAG_HIDDEN);
+    if (!name_fits || compact) lv_obj_add_flag(name_, LV_OBJ_FLAG_HIDDEN);
     center_ = ui::label(c.parent, Font::VALUE, theme::INK);
     lv_obj_set_width(center_, region_w_);
     lv_obj_set_style_text_align(center_, LV_TEXT_ALIGN_CENTER, 0);
@@ -243,7 +258,7 @@ class DialTile : public tessera::Tile {
     const bool has_value = shown_ != NO_VALUE && !offline;
     ui::set_text(center_, has_value ? format(shown_, decimal_) + "\xC2\xB0" : std::string("-"));
     // Heating: Home Assistant's amber; cooling: the screen's blue; idle, off or offline keep the usual colours.
-    ui::set_tone(center_, offline ? tessera::Tone::NORMAL : mood_tone(reading_.mood), offline ? theme::MUTED : theme::INK);
+    apply_mood(center_, offline ? Mood::UNAVAILABLE : reading_.mood, offline ? theme::MUTED : theme::INK);
     ui::set_color(name_, theme::MUTED);
     if (show_info_) place_info(offline);
     if (keys_on_) {
@@ -262,9 +277,9 @@ class DialTile : public tessera::Tile {
     const std::string icon = code ? ui::icon(code) : "";
     ui::set_text(now_, now);
     ui::set_text(glyph_, icon);
-    const tessera::Tone tone = offline ? tessera::Tone::NORMAL : mood_tone(reading_.mood);
-    ui::set_tone(now_, tone, theme::MUTED);
-    ui::set_tone(glyph_, tone, theme::INK);
+    const Mood mood = offline ? Mood::UNAVAILABLE : reading_.mood;
+    apply_mood(now_, mood, theme::MUTED);
+    apply_mood(glyph_, mood, theme::INK);
     const int nw = now.empty() ? 0 : ui::text_width(now, Font::BODY);
     const int iw = icon.empty() ? 0 : ui::text_width(icon, Font::ICON_SMALL);
     const int gap = nw && iw ? ui::px(8) : 0;
@@ -569,8 +584,9 @@ class DialCard : public tessera::Card {
     lv_arc_set_value(arc_, has_value ? to_step(shown_, reading_.range) : 0);
     const bool quiet = offline || reading_.mood == Mood::OFF;
     lv_obj_set_style_arc_color(arc_, ui::color(theme::TRACK), LV_PART_MAIN);
-    lv_obj_set_style_arc_color(arc_, quiet ? ui::color(theme::TRACK) : ui::tone_color(mood_tone(reading_.mood), theme::MUTED),
-                               LV_PART_INDICATOR);
+    const lv_color_t active = reading_.mood == Mood::HEATING ? heating_color()
+                                                             : ui::tone_color(mood_tone(reading_.mood), theme::MUTED);
+    lv_obj_set_style_arc_color(arc_, quiet ? ui::color(theme::TRACK) : active, LV_PART_INDICATOR);
     lv_obj_set_style_bg_color(arc_, quiet ? ui::color(theme::MUTED) : ui::color(theme::INK), LV_PART_KNOB);
     lv_obj_set_style_bg_opa(arc_, offline ? LV_OPA_TRANSP : LV_OPA_COVER, LV_PART_KNOB);
     if (offline) {
